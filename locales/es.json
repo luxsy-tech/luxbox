@@ -70,6 +70,7 @@
   "menu.themeOriginal": "Original (gris oscuro)",
   "menu.themeBlau": "Azul",
   "menu.themeMatrix": "Matrix",
+  "menu.themeRainbow": "Rainbow",
   "menu.rail": "Posición de la barra de apps",
   "menu.railLeft": "Izquierda",
   "menu.railRight": "Derecha",
@@ -106,6 +107,8 @@
   "ctx.remove": "Quitar …",
   "ctx.copyImage": "Copiar imagen",
   "ctx.copySrc": "Copiar dirección de la imagen",
+  "ctx.groupImage": "Elegir imagen de carpeta …",
+  "ctx.groupLetter": "Usar letra",
 
   "dialog.remove": "Quitar",
   "dialog.removeMessage": "¿Quitar „{name}“?",
@@ -260,6 +263,10 @@
   "info.openFolder": "Abrir carpeta de configuración",
 
   "menu.checkUpdate": "Buscar actualizaciones …",
+  "menu.logoSet": "Logo personalizado …",
+  "menu.logoReset": "Restablecer logo",
+  "logoTooBig": "El archivo es demasiado grande (máximo 10 MB).",
+  "logoNotAnImage": "No se pudo reconocer el archivo como imagen (PNG, JPEG, GIF, WebP o BMP).",
   "find.title": "Buscar",
   "find.placeholder": "Buscar …",
   "find.prev": "Coincidencia anterior",

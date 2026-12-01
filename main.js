@@ -49,11 +49,16 @@ const getECE = () => {
   return ECE;
 };
 
-// Das Icon ist optional: Fehlt die Datei, startet die App trotzdem ohne Icon
+// Das Icon ist optional: Fehlt die Datei, startet die App trotzdem ohne Icon.
+// Eigenes Logo (Menue "Eigenes Logo …"): eine PNG im Profil schlaegt das
+// Standard-Icon - dadurch betroffen: Splash, Fenster, Notifications, Aux-Fenster.
 const ICON_PATH = path.join(__dirname, 'assets', 'icon.png');
+const customLogoPath = () => path.join(app.getPath('userData'), 'custom-logo.png');
 const appIcon = (() => {
   try {
-    const img = nativeImage.createFromPath(ICON_PATH);
+    const custom = customLogoPath();
+    const file = fs.existsSync(custom) ? custom : ICON_PATH;
+    const img = nativeImage.createFromPath(file);
     return img.isEmpty() ? undefined : img;
   } catch {
     return undefined;
@@ -313,6 +318,7 @@ function publicState() {
     activeTabId: views.get(activeId)?.webContents.id ?? null,
     extensionCount: extensions.length,
     apps: apps.map((a) => ({ ...a, partition: partitionOf(a), locked: lockedApps.has(a.id), ...(runtime.get(a.id) || {}) })),
+    groupImages: Object.fromEntries(groupImages),
   };
 }
 
@@ -1310,7 +1316,7 @@ function changeLanguage(lang) {
 
 /* ---------- Farbschema (lila / original / blau / matrix) ---------- */
 
-const THEME_BG = { lila: '#17122b', original: '#14161b', blau: '#0f1b2e', matrix: '#030803' };
+const THEME_BG = { lila: '#17122b', original: '#14161b', blau: '#0f1b2e', matrix: '#030803', rainbow: '#17141c' };
 let theme = 'lila';
 
 const themeFile = () => path.join(app.getPath('userData'), 'theme.json');
@@ -1361,6 +1367,38 @@ function changeRail(name) {
   layout();
   buildMenu();
 }
+
+/* ---------- Ordner-Bilder (pro Ordner: eigenes Bild oder erster Buchstabe) ---------- */
+
+// Bilder werden beim Waehlen IN DAS PROFIL kopiert und auf 96px verkleinert -
+// die Quelldatei kann danach verschoben/geloescht werden. index.json merkt sich
+// nur group -> dateiname, der Renderer bekommt die kompakten data:-URLs.
+const groupImgDir = () => path.join(app.getPath('userData'), 'groupimg');
+const groupImgIndexFile = () => path.join(app.getPath('userData'), 'groupimg.json');
+let groupImgIndex = {};              // Gruppenname -> Datei in groupimg/
+let groupImages = new Map();         // Gruppenname -> dataURL (fuer den Renderer)
+
+function loadGroupImages() {
+  try {
+    const raw = JSON.parse(fs.readFileSync(groupImgIndexFile(), 'utf8').replace(/^\uFEFF/, ''));
+    groupImgIndex = raw && typeof raw === 'object' ? raw : {};
+  } catch { groupImgIndex = {}; }
+  groupImages = new Map();
+  for (const [group, file] of Object.entries(groupImgIndex)) {
+    if (typeof file !== 'string' || !file) continue;
+    try {
+      // basename: kein Aussteigen aus dem Profil-Ordner, auch wenn die Index-Datei getippt wurde
+      const buf = fs.readFileSync(path.join(groupImgDir(), path.basename(file)));
+      groupImages.set(group, `data:image/png;base64,${buf.toString('base64')}`);
+    } catch { /* Einzeldatei fehlt: der Buchstabe bleibt als Fallback */ }
+  }
+  return groupImages;
+}
+
+function saveGroupImgIndex() {
+  try { fs.writeFileSync(groupImgIndexFile(), JSON.stringify(groupImgIndex)); } catch { /* egal */ }
+}
+
 
 /* ---------- Auto-Update (GitHub-Releases) ---------- */
 
@@ -1667,6 +1705,94 @@ const menuActions = {
     pushState(id, true);
     fallbackIcon(id);
   },
+  // Eigenes Logo: PNG ins Profil, dann Neustart - wie der Sprachwechsel wirkt
+  // das Logo danach UEBERALL (Splash, Fenster, Boot-Animation, Notifications)
+  logoSet: async () => {
+    const { canceled, filePaths } = await dialog.showOpenDialog(win, {
+      title: t('menu.logoSet'),
+      properties: ['openFile'],
+      filters: [{ name: 'Bilder', extensions: ['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp'] }],
+    });
+    if (canceled || !filePaths[0]) return;
+    try {
+      const buf = fs.readFileSync(filePaths[0]);
+      if (buf.length > 10 * 1024 * 1024) throw new Error(t('logoTooBig'));
+      // Validierung MIT DEMSELBEN Decoder wie spaeter das Laden (appIcon nutzt
+      // createFromPath): der fruehere createFromBuffer-Check konnte nur PNG/JPEG
+      // lesen und lehnte z.B. WebP/GIF-Inhalte mit .png-Endung ab - das war der
+      // gemeldete "Icon konnte nicht geladen werden"-Fehler.
+      fs.writeFileSync(customLogoPath(), buf);
+      const check = nativeImage.createFromPath(customLogoPath());
+      if (!check || check.isEmpty()) {
+        try { fs.rmSync(customLogoPath(), { force: true }); } catch {}
+        throw new Error(t('logoNotAnImage'));
+      }
+      flushSave();
+      app.relaunch();
+      app.exit(0);
+    } catch (err) {
+      dialog.showMessageBox(win, { type: 'error', message: t('dialog.iconFailed'), detail: err.message });
+    }
+  },
+  logoReset: () => {
+    try { fs.rmSync(customLogoPath(), { force: true }); } catch { /* egal */ }
+    flushSave();
+    app.relaunch();
+    app.exit(0);
+  },
+  // Ordner-Bild waehlen (vom Kontextmenue ueber buildItems/menu:click)
+  grpImage: async (group) => {
+    if (!group) return;
+    const { canceled, filePaths } = await dialog.showOpenDialog(win, {
+      title: t('ctx.groupImage'),
+      properties: ['openFile'],
+      filters: [{ name: 'Bilder', extensions: ['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp'] }],
+    });
+    if (canceled || !filePaths[0]) return;
+    const tmp = path.join(os.tmpdir(), 'luxbox-grp-' + Date.now() + '-' + Math.random().toString(36).slice(2));
+    try {
+      const buf = fs.readFileSync(filePaths[0]);
+      if (buf.length > 10 * 1024 * 1024) throw new Error(t('logoTooBig'));
+      // Validierung wie beim Logo ueber den Pfad-Decoder (createFromBuffer konnte
+      // nur PNG/JPEG und kraschte zudem an den in Electron45 entfernten getWidth-
+      // Methoden - getSize ist die aktuelle API).
+      fs.writeFileSync(tmp, buf);
+      let img = nativeImage.createFromPath(tmp);
+      if (!img || img.isEmpty()) throw new Error(t('logoNotAnImage'));
+      // Auf Anzeigegroesse (96px = 48px retina) proportional schrumpfen:
+      // bleibt die data:-URL klein, auch bei grossen Quell-Bildern
+      const s = img.getSize();
+      if (s.width > 96 || s.height > 96) {
+        const tw = s.width >= s.height ? 96 : Math.max(1, Math.round((96 * s.width) / s.height));
+        const th = s.width >= s.height ? Math.max(1, Math.round((96 * s.height) / s.width)) : 96;
+        img = img.resize({ width: tw, height: th });
+      }
+      const fileName = crypto.createHash('md5').update(String(group)).digest('hex') + '.png';
+      fs.mkdirSync(groupImgDir(), { recursive: true });
+      const png = img.toPNG();   // toPNG KONVERTIERT jedes Quellformat nach PNG fuer die data:-URL
+      fs.writeFileSync(path.join(groupImgDir(), fileName), png);
+      groupImgIndex[String(group)] = fileName;
+      saveGroupImgIndex();
+      groupImages.set(group, `data:image/png;base64,${png.toString('base64')}`);
+      send('apps:changed', publicState());   // Renderer rendert die rail neu
+    } catch (err) {
+      dialog.showMessageBox(win, { type: 'error', message: t('dialog.iconFailed'), detail: err.message });
+    } finally {
+      try { fs.rmSync(tmp, { force: true }); } catch { /* egal */ }
+    }
+  },
+  // Ordner-Bild entfernen -> Standard: der erste Buchstabe des Ordnernamens
+  grpImageClear: (group) => {
+    if (!group) return;
+    const file = groupImgIndex[String(group)];
+    delete groupImgIndex[String(group)];
+    saveGroupImgIndex();
+    if (file) {
+      try { fs.rmSync(path.join(groupImgDir(), path.basename(file)), { force: true }); } catch { /* egal */ }
+    }
+    groupImages.delete(group);
+    send('apps:changed', publicState());
+  },
   exportConfig: async () => {
     const { canceled, filePath } = await dialog.showSaveDialog(win, {
       title: t('dialog.exportTitle'),
@@ -1759,6 +1885,7 @@ function buildMenu() {
             { label: t('menu.themeOriginal'), type: 'radio', checked: theme === 'original', click: () => changeTheme('original') },
             { label: t('menu.themeBlau'), type: 'radio', checked: theme === 'blau', click: () => changeTheme('blau') },
             { label: t('menu.themeMatrix'), type: 'radio', checked: theme === 'matrix', click: () => changeTheme('matrix') },
+            { label: t('menu.themeRainbow'), type: 'radio', checked: theme === 'rainbow', click: () => changeTheme('rainbow') },
             { type: 'separator' },
             { label: t('menu.rail'), enabled: false },
             { label: t('menu.railLeft'), type: 'radio', checked: rail === 'left', click: () => changeRail('left') },
@@ -1769,6 +1896,8 @@ function buildMenu() {
         },
         { type: 'separator' },
         { label: t('menu.checkUpdate'), click: () => checkForUpdates(true) },
+        { label: t('menu.logoSet'), click: () => menuActions.logoSet() },
+        { label: t('menu.logoReset'), enabled: fs.existsSync(customLogoPath()), click: () => menuActions.logoReset() },
         { role: 'quit', label: t('menu.quit') },
       ],
     },
@@ -1847,7 +1976,13 @@ function createSplash() {
       additionalArguments: rendererArgs(),
     },
   });
-  splash.loadFile('boot.html');
+  // Eigenes Logo in der Boot-Animation: boot.html setzt das <img> aus ?logo=.
+  // pathToFileURL baut die file-URL inkl. korrekter Zeichen-Encoding.
+  const bootQuery = {};
+  try {
+    if (fs.existsSync(customLogoPath())) bootQuery.logo = require('url').pathToFileURL(customLogoPath()).href;
+  } catch { /* egal: Standard-Icon */ }
+  splash.loadFile('boot.html', { query: bootQuery });
   // Falls das Hauptfenster nicht erscheint, schliessen wir den Splash trotzdem.
   setTimeout(closeSplash, 8000);
   splash.on('closed', () => { splash = null; });
@@ -1987,6 +2122,7 @@ app.whenReady().then(() => {
   loadLocale();
   loadTheme();
   loadRail();
+  loadGroupImages();
   buildMenu();
   createSplash();
   createWindow();
@@ -2094,6 +2230,7 @@ ipcMain.handle('menu:state', () => ({
   lockAuto: lockCfg.autoLockMinutes,
   hello: lockCfg.hello === true,
   canLock: Boolean(lockCfg.hash) || lockCfg.hello === true,
+  hatLogo: fs.existsSync(customLogoPath()),
 }));
 
 /* ---------- Suchleiste (Strg+F, findInPage) ---------- */
