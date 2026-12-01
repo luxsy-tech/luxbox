@@ -74,6 +74,44 @@
   --backdrop: rgba(3, 8, 3, 0.72);
 }
 
+/* Farbschema "Rainbow" (Pride) - die6 Streifen der Flagge als Signatur in
+   Menueleiste (quer) und App-Leiste (laengs). Weisser Text liegt NIE direkt
+   auf dem Gelb-Streifen: Menue-Tabs und App-Symbole bekommen dunkle Chips,
+   alle Panels/Dialoge dunkle --tile-Flaechen (nur .menubar traegt den Verlauf). */
+[data-theme="rainbow"] {
+  --bg: #17141c;
+  --rail: linear-gradient(90deg, #e40303 0 16.6667%, #ff8c00 0 33.3333%, #ffed00 0 50%, #008026 0 66.6667%, #004dff 0 83.3333%, #750787 0 100%);
+  --tile: #2a2333;
+  --tile-hover: #372d42;
+  --text: #f4f0fa;
+  --muted: #a89bbd;
+  --accent: #ff4fa3;
+  --badge: #ffed00;
+  --badge-text: #1f1a00;
+  --danger: #ff6b6b;
+  --border: #453b54;
+  --divider: #362d44;
+  --dash: #554868;
+  --on-accent: #24061a;
+  --backdrop: rgba(23, 20, 28, 0.72);
+
+  /* Dunkle Panels/Dialoge statt Verlauf - lesbarer Text auf dunkler Flaeche */
+  .menu-panel,
+  dialog,
+  .lock-box,
+  .tour-box,
+  .find-bar { background: var(--tile); }
+
+  /* Verlauf in der Menueleiste: dunkle Chips fuer die Menue-Titel */
+  .menu-tab { background: rgba(0, 0, 0, 0.35); }
+
+  /* App-Leiste: Flagge LAENGS (oben-unten), Symbole auf dunklen Chips */
+  .rail {
+    background: linear-gradient(180deg, #e40303 0 16.6667%, #ff8c00 0 33.3333%, #ffed00 0 50%, #008026 0 66.6667%, #004dff 0 83.3333%, #750787 0 100%);
+  }
+  .app { background: rgba(0, 0, 0, 0.3); }
+}
+
 /* Suchleiste (Strg+F): sitzt fixed oben rechts in der 34px-Menueleisten-Zeile
    (die App-View beginnt erst unterhalb), z-index 35 ueber backdrop/unter lock. */
 .find-bar {
@@ -212,6 +250,8 @@ body { display: flex; flex-direction: column; }
 .app.group:hover { color: var(--text); }
 .group-icon { display: block; width: 24px; height: 24px; }
 .group-icon svg { width: 100%; height: 100%; display: block; }
+.group-icon img { width: 100%; height: 100%; object-fit: contain; border-radius: 5px; display: block; }
+.group-icon.letter { display: grid; place-items: center; font-size: 15px; font-weight: 700; color: var(--text); line-height: 1; }
 .group-panel { position: fixed; min-width: 230px; z-index: 50; }
 .group-row {
   display: flex;

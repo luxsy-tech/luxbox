@@ -70,6 +70,7 @@
   "menu.themeOriginal": "Original (dark grey)",
   "menu.themeBlau": "Blue",
   "menu.themeMatrix": "Matrix",
+  "menu.themeRainbow": "Rainbow",
   "menu.rail": "App bar position",
   "menu.railLeft": "Left",
   "menu.railRight": "Right",
@@ -106,6 +107,8 @@
   "ctx.remove": "Remove …",
   "ctx.copyImage": "Copy image",
   "ctx.copySrc": "Copy image address",
+  "ctx.groupImage": "Choose folder image …",
+  "ctx.groupLetter": "Use letter",
 
   "dialog.remove": "Remove",
   "dialog.removeMessage": "Remove \"{name}\"?",
@@ -266,6 +269,10 @@
   "info.openFolder": "Open configuration folder",
 
   "menu.checkUpdate": "Check for updates …",
+  "menu.logoSet": "Custom logo …",
+  "menu.logoReset": "Reset logo",
+  "logoTooBig": "The file is too large (10 MB maximum).",
+  "logoNotAnImage": "The file could not be recognized as an image (PNG, JPEG, GIF, WebP or BMP).",
   "find.title": "Find",
   "find.placeholder": "Find …",
   "find.prev": "Previous match",

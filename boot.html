@@ -95,6 +95,10 @@ if (q.has('freeze')) {
   document.documentElement.classList.add('freeze');
   document.documentElement.style.setProperty('--seek', q.get('freeze') + 'ms');
 }
+// Eigenes Logo (Menue "Eigenes Logo …"): ueberschreibt das Standard-Icon
+if (q.has('logo')) {
+  document.querySelector('.icon-wrap img').src = q.get('logo');
+}
 </script>
 </body>
 </html>

@@ -5,7 +5,7 @@ const LOCALE_TAGS = { de: 'de-DE', en: 'en-US', es: 'es-ES' };
 const dt = (ms) => new Date(ms).toLocaleString(LOCALE_TAGS[(window.i18n && window.i18n.locale) || 'de'] || 'de-DE');
 
 // Farbschema anwenden: data-theme am <html> schaltet die CSS-Variablen in styles.css um
-const THEMES = ['lila', 'original', 'blau', 'matrix'];
+const THEMES = ['lila', 'original', 'blau', 'matrix', 'rainbow'];
 function applyTheme(name) {
   document.documentElement.dataset.theme = THEMES.includes(name) ? name : 'lila';
 }
@@ -188,11 +188,24 @@ function updateTaskbarBadge() {
 /* ---------- Gruppen-Ordner in der Leiste ---------- */
 
 let groupFlyout = null;
+let groupImages = {};   // Gruppenname -> data:-URL (kommt via publicState)
 
-function groupIcon() {
+// Ordner-Symbol: eigenes Bild, sonst der erste Buchstabe des Ordner-
+// namens - bei vielen Ordnern sofort unterscheidbar (vorher: jedes
+// gleiche SVG-Ordnersymbol)
+function groupIcon(group) {
   const span = document.createElement('span');
   span.className = 'group-icon';
-  span.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
+  const img = groupImages[group];
+  if (img) {
+    const el = document.createElement('img');
+    el.src = img;
+    el.alt = '';
+    span.append(el);
+  } else {
+    span.classList.add('letter');
+    span.textContent = initial(group);
+  }
   return span;
 }
 
@@ -202,7 +215,7 @@ function buildGroupButton(group) {
   btn.className = 'app group';
   btn.title = group;
   btn.setAttribute('aria-label', group);
-  btn.append(groupIcon());
+  btn.append(groupIcon(group));
   const count = members.reduce((s, a) => s + (a.badge || 0), 0);
   if (count > 0) {
     const badge = document.createElement('span');
@@ -221,7 +234,31 @@ function buildGroupButton(group) {
     e.stopPropagation();
     toggleGroupFlyout(btn, group);
   });
+  // Rechtsklick: eigenes Bild waehlen oder Buchstabe verwenden (Standard)
+  btn.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    openGroupCtx(group, e.clientX, e.clientY);
+  });
   return btn;
+}
+
+// Kontextmenue am Ordner-Symbol: baut ueber buildItems wie JEDES andere Menue
+// (div.menu-item statt <button> - Buttons bekamen die Browser-Standard-Gestalt
+// mit weissem Kasten; closeMenu nach Klick raegt das Panel ueber renderPanels)
+async function openGroupCtx(group, x, y) {
+  closeMenu();
+  closeGroupFlyout();
+  if (!(await openOverlay())) return;
+  const panel = document.createElement('div');
+  panel.className = 'menu-panel';
+  panel.style.position = 'fixed';
+  const items = [{ text: t('ctx.groupImage'), id: 'grpImage', value: group }];
+  if (groupImages[group]) items.push({ text: t('ctx.groupLetter'), id: 'grpImageClear', value: group });
+  buildItems(items, panel);
+  menubar.append(panel);
+  panel.style.left = `${x + panel.offsetWidth > window.innerWidth - 8 ? Math.max(4, window.innerWidth - panel.offsetWidth - 8) : x}px`;
+  panel.style.top = `${y + panel.offsetHeight > window.innerHeight - 8 ? Math.max(4, window.innerHeight - panel.offsetHeight - 8) : y}px`;
 }
 
 function closeGroupFlyout() {
@@ -357,6 +394,7 @@ function refreshActions() {
 
 function applyState(state) {
   apps = state.apps;
+  groupImages = state.groupImages || {};
   activeId = state.activeId;
   activeTabId = state.activeTabId ?? activeTabId;
   extensionCount = state.extensionCount ?? extensionCount;
@@ -658,6 +696,7 @@ const MENUS = [
           { id: 'theme', labelKey: 'menu.themeOriginal', radio: 'theme', value: 'original' },
           { id: 'theme', labelKey: 'menu.themeBlau', radio: 'theme', value: 'blau' },
           { id: 'theme', labelKey: 'menu.themeMatrix', radio: 'theme', value: 'matrix' },
+          { id: 'theme', labelKey: 'menu.themeRainbow', radio: 'theme', value: 'rainbow' },
           { sep: true },
           { header: true, labelKey: 'menu.rail' },
           { id: 'rail', labelKey: 'menu.railLeft', radio: 'rail', value: 'left' },
@@ -690,6 +729,8 @@ const MENUS = [
       { id: 'keys', labelKey: 'menu.keys' },
       { id: 'tour', labelKey: 'menu.tour' },
       { id: 'checkUpdate', labelKey: 'menu.checkUpdate' },
+      { id: 'logoSet', labelKey: 'menu.logoSet' },
+      { id: 'logoReset', labelKey: 'menu.logoReset', enableIf: 'hatLogo' },
       { id: 'info', labelKey: 'menu.info' },
       { id: 'exportConfig', labelKey: 'menu.exportConfig' },
       { id: 'importConfig', labelKey: 'menu.importConfig' },
