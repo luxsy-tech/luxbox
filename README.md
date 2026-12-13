@@ -1,6 +1,6 @@
 # Luxbox
 
-Luxbox ist ein Web-App-Browser: mehrere Web-Apps (WhatsApp, Slack, Teams, interne Tools …) in einem Fenster, jede mit eigener Sitzung.
+Luxbox bündelt mehrere Web-Apps (WhatsApp, Slack, Teams, interne Tools …) in einem Fenster, jede mit eigener Sitzung.
 
 ## Starten
 
