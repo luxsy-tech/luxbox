@@ -1,6 +1,6 @@
 const {
   app, BrowserWindow, WebContentsView, ipcMain, Menu, shell, session, dialog, net, nativeImage, powerMonitor,
-  clipboard, globalShortcut, powerSaveBlocker, Notification, ClipboardItem,
+  clipboard, globalShortcut, powerSaveBlocker, Notification, ClipboardItem, desktopCapturer,
 } = require('electron');
 const path = require('path');
 const fs = require('fs');
@@ -859,6 +859,17 @@ function ensureView(id) {
       callback(result === 'allow');
     });
   });
+
+  // Bildschirmfreigabe (Teams & Co.): OHNE diesen Handler antwortet Chromium auf
+  // navigator.mediaDevices.getDisplayMedia gar nicht - die Freigabe scheitert
+  // still. Windows/Linux: primäre Bildschirmquelle; macOS: echter Systemwaehler
+  // (useSystemPicker ist laut Electron-Doku ab macOS 15 verfuegbar, darunter
+  // greift derselbe Handler).
+  ses.setDisplayMediaRequestHandler((_request, cb) => {
+    desktopCapturer.getSources({ types: ['screen', 'window'] })
+      .then((sources) => cb(sources && sources[0] ? { video: sources[0] } : null))
+      .catch(() => cb(null));   // keine Quelle: sauber ablehnen statt haengen
+  }, { useSystemPicker: process.platform === 'darwin' });
 
   // Zoom pro App: eigener Zoom je Ansicht, wird beim Neuladen wiederhergestellt
   try {
