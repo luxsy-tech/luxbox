@@ -31,6 +31,12 @@ const railArg = (process.argv || []).find((a) => typeof a === 'string' && a.star
 if (railArg) railPos = railArg.slice('--luxbox-rail='.length);
 on('ui:rail', (pos) => { if (typeof pos === 'string') railPos = pos; });
 
+// Schlanker Modus aus den Startargumenten (--luxbox-slim=1), Wechsel ueber 'ui:slim'
+let slimMode = false;
+const slimArg = (process.argv || []).find((a) => typeof a === 'string' && a.startsWith('--luxbox-slim='));
+if (slimArg) slimMode = slimArg.slice('--luxbox-slim='.length) === '1';
+on('ui:slim', (v) => { slimMode = Boolean(v); });
+
 contextBridge.exposeInMainWorld('api', {
   list: () => ipcRenderer.invoke('apps:list'),
   add: (data) => ipcRenderer.invoke('apps:add', data),
@@ -107,6 +113,8 @@ contextBridge.exposeInMainWorld('api', {
   onTheme: (cb) => on('ui:theme', cb),
   getRail: () => railPos,
   onRail: (cb) => on('ui:rail', cb),
+  getSlim: () => slimMode,
+  onSlim: (cb) => on('ui:slim', cb),
 });
 
 // Sprache (optional): scheitert das Laden, zeigt der Renderer seine statischen Texte

@@ -66,6 +66,7 @@ const appIcon = (() => {
 })();
 if (!appIcon) console.warn(`Icon nicht gefunden: ${ICON_PATH}`);
 const SIDEBAR_SIZE = 72;   // Breite (Leiste links/rechts) bzw. Hoehe (Leiste oben/unten)
+const SLIM_SIDEBAR_SIZE = 36; // Schlanker Modus: schmalere Leiste, muss zu styles.css html[data-slim="1"] passen
 const MENU_BAR_HEIGHT = 34; // Hoehe der eigenen Menueleiste, muss zu .menubar in styles.css passen
 const CLIENT_HINT_HOSTS = /(^|\.)whatsapp\.(com|net)$/i;   // nur hier werden Client Hints überschrieben
 const ALLOWED_PERMISSIONS = new Set([
@@ -740,11 +741,12 @@ const helloVerify = () => runPowerShell(helloScript(
 
 function contentRect(w, h) {
   const m = MENU_BAR_HEIGHT;
+  const s = slim ? SLIM_SIDEBAR_SIZE : SIDEBAR_SIZE; // Schlanker Modus: 36 statt 72
   const rects = {
-    left: { x: SIDEBAR_SIZE, y: m, width: Math.max(0, w - SIDEBAR_SIZE), height: Math.max(0, h - m) },
-    right: { x: 0, y: m, width: Math.max(0, w - SIDEBAR_SIZE), height: Math.max(0, h - m) },
-    top: { x: 0, y: m + SIDEBAR_SIZE, width: w, height: Math.max(0, h - m - SIDEBAR_SIZE) },
-    bottom: { x: 0, y: m, width: w, height: Math.max(0, h - m - SIDEBAR_SIZE) },
+    left: { x: s, y: m, width: Math.max(0, w - s), height: Math.max(0, h - m) },
+    right: { x: 0, y: m, width: Math.max(0, w - s), height: Math.max(0, h - m) },
+    top: { x: 0, y: m + s, width: w, height: Math.max(0, h - m - s) },
+    bottom: { x: 0, y: m, width: w, height: Math.max(0, h - m - s) },
   };
   return rects[rail] || rects.left;
 }
@@ -1379,6 +1381,31 @@ function changeRail(name) {
   buildMenu();
 }
 
+/* ---------- Schlanker Modus (schmalere App-Leiste) ---------- */
+
+let slim = false;
+
+const slimFile = () => path.join(app.getPath('userData'), 'slim.json');
+
+// Gespeicherten Zustand laden, Standard ist aus (normale Leiste)
+function loadSlim() {
+  try {
+    const raw = JSON.parse(fs.readFileSync(slimFile(), 'utf8').replace(/^\uFEFF/, ''));
+    if (raw && typeof raw.slim === 'boolean') slim = raw.slim;
+  } catch {}
+  return slim;
+}
+
+// Sofort umschalten: Ansichtsgrenzen (contentRect), Oberflaeche und Menue
+// folgen ohne Neustart - dieselbe Kette wie changeRail
+function changeSlim(on) {
+  slim = Boolean(on);
+  try { fs.writeFileSync(slimFile(), JSON.stringify({ slim })); } catch {}
+  if (win && !win.isDestroyed()) send('ui:slim', slim);
+  layout();
+  buildMenu();
+}
+
 /* ---------- Ordner-Bilder (pro Ordner: eigenes Bild oder erster Buchstabe) ---------- */
 
 // Bilder werden beim Waehlen IN DAS PROFIL kopiert und auf 96px verkleinert -
@@ -1597,6 +1624,7 @@ const menuActions = {
   },
   theme: (name) => changeTheme(name),
   rail: (pos) => changeRail(pos),
+  slim: () => changeSlim(!slim),
   quit: () => app.quit(),
   reload: () => activeViewWc()?.reload(),
   nextApp: () => cycleApps(1),
@@ -1903,6 +1931,8 @@ function buildMenu() {
             { label: t('menu.railRight'), type: 'radio', checked: rail === 'right', click: () => changeRail('right') },
             { label: t('menu.railTop'), type: 'radio', checked: rail === 'top', click: () => changeRail('top') },
             { label: t('menu.railBottom'), type: 'radio', checked: rail === 'bottom', click: () => changeRail('bottom') },
+            { type: 'separator' },
+            { label: t('menu.slim'), type: 'checkbox', checked: slim, click: () => changeSlim(!slim) },
           ],
         },
         { type: 'separator' },
@@ -1954,7 +1984,7 @@ function buildMenu() {
 // Startargumente fuer die Renderer der Fenster. Splash und Hauptfenster MUESSEN
 // dieselben Werte tragen (siehe Kommentar in createSplash).
 function rendererArgs() {
-  return [`--luxbox-locale=${i18n.getLocale()}`, `--luxbox-theme=${theme}`, `--luxbox-rail=${rail}`];
+  return [`--luxbox-locale=${i18n.getLocale()}`, `--luxbox-theme=${theme}`, `--luxbox-rail=${rail}`, `--luxbox-slim=${slim ? 1 : 0}`];
 }
 
 function createSplash() {
@@ -2133,6 +2163,7 @@ app.whenReady().then(() => {
   loadLocale();
   loadTheme();
   loadRail();
+  loadSlim();
   loadGroupImages();
   buildMenu();
   createSplash();
@@ -2237,6 +2268,7 @@ ipcMain.handle('menu:state', () => ({
   locale: i18n.getLocale(),
   theme,
   rail,
+  slim,
   hasPin: Boolean(lockCfg.hash),
   lockAuto: lockCfg.autoLockMinutes,
   hello: lockCfg.hello === true,

@@ -20,6 +20,13 @@ function applyRail(pos) {
 applyRail(window.api && window.api.getRail ? window.api.getRail() : 'left');
 if (window.api && window.api.onRail) window.api.onRail(applyRail);
 
+// Schlanker Modus: data-slim am <html> schmalt die App-Leiste (styles.css)
+function applySlim(v) {
+  document.documentElement.dataset.slim = v ? '1' : '0';
+}
+applySlim(window.api && window.api.getSlim ? window.api.getSlim() : false);
+if (window.api && window.api.onSlim) window.api.onSlim(applySlim);
+
 // Statische Texte im Dokument übersetzen (data-i18n, data-i18n-html, data-i18n-attr)
 function applyI18n() {
   if (!window.i18n) return;
@@ -703,6 +710,8 @@ const MENUS = [
           { id: 'rail', labelKey: 'menu.railRight', radio: 'rail', value: 'right' },
           { id: 'rail', labelKey: 'menu.railTop', radio: 'rail', value: 'top' },
           { id: 'rail', labelKey: 'menu.railBottom', radio: 'rail', value: 'bottom' },
+          { sep: true },
+          { id: 'slim', labelKey: 'menu.slim', check: 'slim' },
         ],
       },
       { sep: true },

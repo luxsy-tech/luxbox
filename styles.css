@@ -645,3 +645,40 @@ dialog#syncDlg { width: 520px; }
 
 .ext-list .meta span.status { color: var(--accent); }
 .ext-list .meta span.status.bad { color: var(--danger); white-space: normal; }
+
+/* ---------- Schlanker Modus (Einstellungen -> Design -> Schlanker Modus) ----------
+   data-slim am <html> setzt der Renderer (Zustand in slim.json), die Breite 36px
+   steht in main.js als SLIM_SIDEBAR_SIZE und fliesst dort in contentRect ein,
+   damit die App-Ansicht exakt an der schmalen Leiste endet. Kachel 30px -> Rand
+   (36 - 30) / 2 = 3px, der Aktiv-Marker sitzt mit -3px an der Leistenkante. */
+html[data-slim="1"] .rail { width: 36px; padding: 6px 0; gap: 4px; }
+html[data-slim="1"] .apps { gap: 4px; }
+html[data-slim="1"] .app { width: 30px; height: 30px; border-radius: 9px; font-size: 13px; }
+html[data-slim="1"] .app:hover,
+html[data-slim="1"] .app.active { border-radius: 8px; }
+html[data-slim="1"] .app img { width: 18px; height: 18px; }
+html[data-slim="1"] .app.active::before { left: -3px; top: 6px; bottom: 6px; }
+html[data-slim="1"] .badge { min-width: 13px; height: 13px; padding: 0 3px; font-size: 9px; line-height: 13px; top: -3px; right: -3px; }
+html[data-slim="1"] .app.muted::after { font-size: 9px; }
+html[data-slim="1"] .group-icon { width: 16px; height: 16px; }
+html[data-slim="1"] .group-icon.letter { font-size: 11px; }
+html[data-slim="1"] .add { width: 30px; height: 30px; border-radius: 9px; font-size: 16px; }
+html[data-slim="1"] .add svg { width: 15px; height: 15px; }
+html[data-slim="1"] .add.small { width: 24px; height: 24px; border-radius: 7px; font-size: 12px; }
+html[data-slim="1"] .add.small svg { width: 13px; height: 13px; }
+html[data-slim="1"] browser-action-list { gap: 4px; }
+html[data-slim="1"] browser-action-list::part(action) { width: 24px; height: 24px; border-radius: 7px; }
+
+/* Leiste oben/unten: gleiche schmalere Hoehe, entsprechend weniger Platz
+   fuer den Aktiv-Marker an der Leistenkante. width:100% MUSS hier stehen -
+   die generische Slim-Regel weiter oben setzt width:36px mit gleicher
+   Spezitaetitaet und wuerde die waagerechte Leiste auf 36px zusammenstauchen.
+   Apps-Padding 3px = (36 - 30) / 2, damit die 30px-Kacheln exakt passen. */
+html[data-slim="1"][data-rail="top"] .rail,
+html[data-slim="1"][data-rail="bottom"] .rail { width: 100%; height: 36px; padding: 0 6px; gap: 4px; }
+html[data-slim="1"][data-rail="top"] .apps,
+html[data-slim="1"][data-rail="bottom"] .apps { padding: 3px 0; gap: 4px; }
+html[data-slim="1"][data-rail="right"] .app.active::before { left: auto; right: -3px; }
+html[data-slim="1"][data-rail="top"] .app.active::before,
+html[data-slim="1"][data-rail="bottom"] .app.active::before { left: 5px; right: 5px; top: -3px; }
+html[data-slim="1"][data-rail="bottom"] .app.active::before { top: auto; bottom: -3px; }

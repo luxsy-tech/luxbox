@@ -63,6 +63,7 @@ Das Programm liegt für alle Benutzer an einem Ort, die Daten bleiben aber **pro
 - Zertifikatswarnungen lassen sich pro App ignorieren (nicht mehr global)
 - Links, die neue Fenster öffnen, gehen in den Standardbrowser
 - Tastenkürzel: `Strg+1…9` App wechseln, `Strg+Tab` nächste App, `Strg+R` neu laden, `F12` Entwicklertools
+- Schlanker Modus (Einstellungen → Design → Schlanker Modus): App-Leiste schmaler (36 statt 72 px), kleinere Kacheln und Buttons – die App-Ansicht gewinnt dadurch Platz
 
 ## Dateien
 
