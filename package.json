@@ -115,6 +115,11 @@
   },
   "homepage": "https://example.com/luxbox",
   "license": "GPL-3.0-only",
+  "overrides": {
+    "semver@>=7.0.0 <7.8.6": "7.8.6",
+    "minimatch@>=9 <11.0.8": "11.0.19",
+    "tar@<8.0.2": "8.1.10"
+  },
   "dependencies": {
     "adm-zip": "^0.6.1",
     "electron-chrome-extensions": "^4.9.0",
